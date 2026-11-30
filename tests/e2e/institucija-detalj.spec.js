@@ -64,7 +64,8 @@ test("a requested instance shows its history and the retry button turns it activ
   await expect(tablica.getByRole("row")).toHaveCount(2);
   await expect(tablica.getByRole("cell").nth(1)).toHaveText(hr.povijest.ishodi.neuspjeh);
   await expect(tablica.getByRole("cell").nth(2)).toHaveText("servis_nedostupan");
-  const stanje = page.getByRole("status");
+  // After a retry the "poslano" message is a second status until router.refresh() ends; the state row is first.
+  const stanje = page.getByRole("status").first();
   await expect(stanje).toContainText(hr.instanca.stanja.u_izradi);
   await bezNalaza(page);
 
