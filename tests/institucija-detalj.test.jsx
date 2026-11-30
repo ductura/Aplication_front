@@ -84,12 +84,19 @@ describe("detail page: states and retry button", () => {
     ["zatrazena", true],
     ["u_izradi", true],
     ["aktivna", false],
-    ["greska", false],
+    ["greska", true],
   ])("state %s shows the retry button: %s", async (stanje, prikazan) => {
     const html = await sa({ stanje, kodGreske: stanje === "greska" ? "domena_zauzeta" : null });
     expect(html).toContain(hr.instanca.stanja[stanje]);
     expect(html.includes(hr.ponovi.gumb)).toBe(prikazan);
-    expect(html.includes(hr.instanca.osvjezava)).toBe(prikazan);
+    expect(html.includes(hr.instanca.osvjezava)).toBe(stanje === "zatrazena" || stanje === "u_izradi");
+  });
+
+  it("the button for greska says it resends the request and appears once", async () => {
+    const html = await sa({ stanje: "greska", kodGreske: "domena_zauzeta" });
+    expect(html).toContain(hr.ponovi.pomocGreska);
+    expect(html.split(hr.ponovi.gumb).length - 1).toBe(1);
+    expect(html).toContain(hr.instanca.kodovi.domena_zauzeta);
   });
 
   it("a refused instance shows its reason", async () => {
@@ -154,7 +161,7 @@ describe("posaljiPonovi maps BFF answers", () => {
     const f = sOdgovorom(200);
     await posaljiPonovi(ID, f);
     const [url, init] = f.mock.calls[0];
-    expect(url).toBe(`/admin/api/v1/institucije/${ID}/ponovi`);
+    expect(url).toBe(`/administracija/api/v1/institucije/${ID}/ponovi`);
     expect(init).toMatchObject({ method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     expect(await posaljiPonovi(ID, async () => Promise.reject(new TypeError("x")))).toBe("nedostupan");
   });
@@ -164,7 +171,7 @@ describe("posaljiPonovi maps BFF answers", () => {
   });
 });
 
-describe("POST /admin/api/institucije/{id}/ponovi", () => {
+describe("POST /administracija/api/institucije/{id}/ponovi", () => {
   let pozivi;
   let odgovor;
   beforeEach(() => {
@@ -178,7 +185,7 @@ describe("POST /admin/api/institucije/{id}/ponovi", () => {
     });
   });
   const zahtjev = (zaglavlja = {}, tijelo = "{}") =>
-    new Request(`http://127.0.0.1:3120/admin/api/institucije/${ID}/ponovi`, {
+    new Request(`http://127.0.0.1:3120/administracija/api/institucije/${ID}/ponovi`, {
       method: "POST",
       headers: { "content-type": "application/json", "sec-fetch-site": "same-origin", cookie: "ductura_admin=s1; drugi=x", ...zaglavlja },
       body: tijelo,
@@ -230,7 +237,7 @@ describe("POST /admin/api/institucije/{id}/ponovi", () => {
   });
 });
 
-describe("POST /admin/api/v1/institucije/{id}/ponovi", () => {
+describe("POST /administracija/api/v1/institucije/{id}/ponovi", () => {
   it("is the same handler the browser button calls through api()", () => {
     for (const m of ["POST", "GET", "PUT", "PATCH", "DELETE"]) expect(ponoviV1[m]).toBe(ponovi[m]);
   });

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as institucije from "../app/api/v1/institucije/route.js";
 import * as odjava from "../app/api/v1/odjava/route.js";
 import * as prijava from "../app/api/v1/prijava/route.js";
-import { izvuciKolacic, kolaciciZaPreglednik } from "../src/server/aplication-server.js";
+import { izvuciKolacic, kolaciciZaPreglednik, obrisiKolacic } from "../src/server/aplication-server.js";
 import { procitajMutaciju } from "../src/server/bff.js";
 
 let pozivi;
@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 const zahtjev = (putanja, tijelo, zaglavlja = {}) =>
-  new Request(`http://127.0.0.1:3120/admin/api${putanja}`, {
+  new Request(`http://127.0.0.1:3120/administracija/api${putanja}`, {
     method: "POST",
     headers: { "content-type": "application/json", "sec-fetch-site": "same-origin", ...zaglavlja },
     body: typeof tijelo === "string" ? tijelo : JSON.stringify(tijelo),
@@ -48,7 +48,7 @@ describe("cookie handling", () => {
   });
 });
 
-describe("POST /admin/api/prijava", () => {
+describe("POST /administracija/api/prijava", () => {
   const podaci = { korisnickoIme: "admin-test", lozinka: "lozinka-samo-za-test" };
 
   it("forwards the credentials and returns the session cookie", async () => {
@@ -89,7 +89,7 @@ describe("POST /admin/api/prijava", () => {
   });
 });
 
-describe("POST /admin/api/odjava", () => {
+describe("POST /administracija/api/odjava", () => {
   it("forwards the cookie and passes back the server's clearing cookie", async () => {
     odgovori.push(json(204, null, { "set-cookie": "ductura_admin=; Path=/; Max-Age=0" }));
     const res = await odjava.POST(zahtjev("/odjava", {}, { cookie: "ductura_admin=s1; drugi=x" }));
@@ -106,7 +106,28 @@ describe("POST /admin/api/odjava", () => {
   });
 });
 
-describe("POST /admin/api/institucije", () => {
+describe("obrisiKolacic", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("adds Secure in production, like the cookie it deletes", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    expect(obrisiKolacic()).toBe("ductura_admin=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict; Secure");
+  });
+
+  it("omits Secure outside production so local http still works", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    expect(obrisiKolacic()).not.toMatch(/Secure/);
+  });
+
+  it("clears the cookie with Secure from the logout route when the server is down (production)", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    odgovori.push(new TypeError("fetch failed"));
+    const res = await odjava.POST(zahtjev("/odjava", {}, { cookie: "ductura_admin=s1" }));
+    expect(res.headers.getSetCookie()[0]).toMatch(/; Secure$/);
+  });
+});
+
+describe("POST /administracija/api/institucije", () => {
   const unos = { fakultetId: "fpzg", aaiDomena: " FPZG.hr ", racuni: { student: 200, teacher: 50, network_engineer: 3, institution_admin: 1 } };
   const sKolacicem = (t) => zahtjev("/institucije", t, { cookie: "ductura_admin=s1" });
 
@@ -158,7 +179,7 @@ describe("bounded request body (16 KB)", () => {
   const kodiraj = new TextEncoder();
   const zaglavlja = { "content-type": "application/json", "sec-fetch-site": "same-origin" };
   const tok = (body, dodatno = {}) =>
-    new Request("http://127.0.0.1:3120/admin/api/v1/prijava", { method: "POST", headers: { ...zaglavlja, ...dodatno }, body, duplex: "half" });
+    new Request("http://127.0.0.1:3120/administracija/api/v1/prijava", { method: "POST", headers: { ...zaglavlja, ...dodatno }, body, duplex: "half" });
   /** A 1 MB stream of 4 KB chunks (far past the limit, but finite so an unbounded reader fails the assertions instead of exhausting memory) that records how far it was read and whether it was cancelled. */
   const beskonacno = () => {
     const stanje = { procitano: 0, otkazano: false };
