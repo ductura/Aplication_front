@@ -28,7 +28,7 @@ Kad je na Aplication_serveru uključena zastavica `DUCTURA_ADMIN_PRIJAVA_SRV` (z
 
 Kad operater nema živu sesiju, Institution_server vraća preglednik na povratnu adresu uz `error=login_required` i bez koda, a front ga vodi na prijavu AAI@EduHr i zatim natrag na `/administracija/prijava`. Uz `error=second_factor_required` stranica prijave traži novu potvrdu ključem i vodi na `/aplikacija/operater/sigurnosni-kljuc`. Uz `error=access_denied` stranica prijave javlja da račun nema pristup. Te su adrese na istom podrijetlu kao front (karta adresa D-318), pa ovaj dio traži edge.
 
-`DUCTURA_ADMIN_FRONT_TOKEN` mora biti isti na frontu i na Aplication_serveru (najmanje 32 znaka). Njime front jamči za adresu klijenta po kojoj Aplication_server broji pokušaje; bez njega ova prijava nije dostupna.
+`DUCTURA_ADMIN_FRONT_TOKEN` mora biti isti na frontu i na Aplication_serveru (najmanje 32 znaka). Njime front jamči za adresu klijenta po kojoj Aplication_server broji pokušaje, i pri prijavi lozinkom. Bez njega prijava preko Institution_servera nije dostupna, a prijava lozinkom radi uz zajedničko ograničenje.
 
 Adresa klijenta čita se samo iz pouzdanog izvora, po istom pravilu kao u Institution_front_web_chrome (`src/client/edge-ip.ts`):
 

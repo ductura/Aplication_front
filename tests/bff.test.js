@@ -62,6 +62,25 @@ describe("POST /administracija/api/prijava", () => {
     expect(pozivi[0].headers.cookie).toBeUndefined();
   });
 
+  it("vouches for the client address when the secret is set, and never passes on what the client sent", async () => {
+    const sve = { "cf-connecting-ip": "203.0.113.7", "x-forwarded-for": "192.0.2.9", "x-ductura-klijent": "192.0.2.9", "x-ductura-front-token": "drugi" };
+    const TOKEN = "f".repeat(40);
+    for (const [token, cloudflare, ocekivano] of [
+      [TOKEN, "1", { "x-ductura-front-token": TOKEN, "x-ductura-klijent": "203.0.113.7" }],
+      [TOKEN, "", { "x-ductura-front-token": TOKEN }],
+      ["", "1", {}],
+      ["kratko", "1", {}],
+    ]) {
+      vi.stubEnv("DUCTURA_ADMIN_FRONT_TOKEN", token);
+      vi.stubEnv("DUCTURA_ORIGIN_ONLY_CLOUDFLARE", cloudflare);
+      vi.stubEnv("VERCEL", "");
+      odgovori.push(json(204, null, { "set-cookie": "ductura_admin=s1; Path=/" }));
+      expect((await prijava.POST(zahtjev("/prijava", podaci, sve))).status).toBe(204);
+      expect(pozivi.at(-1).headers).toEqual({ accept: "application/json", "content-type": "application/json", ...ocekivano });
+    }
+    vi.unstubAllEnvs();
+  });
+
   it("401, 429 with Retry-After, and an unreachable server", async () => {
     odgovori.push(json(401, { error: "x" }));
     let res = await prijava.POST(zahtjev("/prijava", podaci));
