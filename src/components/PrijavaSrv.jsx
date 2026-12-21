@@ -11,6 +11,7 @@ const t = hr.prijava.srv;
  */
 export default function PrijavaSrv({ greska }) {
   const poruka = typeof greska === "string" && Object.hasOwn(t.greske, greska) ? t.greske[greska] : "";
+  const trebaKljuc = greska === "potvrda";
   return (
     <div className={ui.obrazac}>
       <p className={ui.greska} role="alert">
@@ -20,7 +21,7 @@ export default function PrijavaSrv({ greska }) {
         <a className={ui.primarni} href={api("/prijava/srv")}>
           {t.gumb}
         </a>
-        {greska === "potvrda" && (
+        {trebaKljuc && (
           <a className={ui.sekundarni} href={SIGURNOSNI_KLJUC}>
             {t.kljuc}
           </a>
