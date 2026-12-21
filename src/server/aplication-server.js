@@ -1,7 +1,8 @@
 // The only way this app reaches Aplication_server. Runs on the server (route
 // handlers and server components); the browser never calls it directly. The
 // admin session cookie `ductura_admin` is passed through in both directions
-// and nothing else is.
+// and nothing else is, except the state cookie of the login issued by
+// Institution_server (prijava-srv.js).
 export const KOLACIC = "ductura_admin";
 const ZADANI_URL = "http://127.0.0.1:3110";
 const ROK_MS = 5_000;
@@ -33,11 +34,12 @@ export const obrisiKolacic = () =>
 
 /**
  * @param {string} putanja e.g. "/api/admin/ja"
- * @param {{method?: string, tijelo?: unknown, kolacic?: string | null}} [opcije]
+ * @param {{method?: string, tijelo?: unknown, kolacic?: string | null, zaglavlja?: Record<string, string>, rokMs?: number}} [opcije]
  * @returns {Promise<Response | null>} null when the server cannot be reached in time.
  */
-export async function pozoviServer(putanja, { method = "GET", tijelo, kolacic } = {}) {
-  const headers = { accept: "application/json" };
+export async function pozoviServer(putanja, { method = "GET", tijelo, kolacic, zaglavlja = {}, rokMs = ROK_MS } = {}) {
+  /** @type {Record<string, string>} */
+  const headers = { accept: "application/json", ...zaglavlja };
   if (kolacic) headers.cookie = `${KOLACIC}=${kolacic}`;
   if (tijelo !== undefined) headers["content-type"] = "application/json";
   try {
@@ -47,7 +49,7 @@ export async function pozoviServer(putanja, { method = "GET", tijelo, kolacic } 
       body: tijelo === undefined ? undefined : JSON.stringify(tijelo),
       cache: "no-store",
       redirect: "manual",
-      signal: AbortSignal.timeout(ROK_MS),
+      signal: AbortSignal.timeout(rokMs),
     });
   } catch {
     return null;

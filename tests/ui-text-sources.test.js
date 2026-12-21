@@ -134,7 +134,9 @@ const specifiers = (text) => {
 // Environment variables reach the page with text from next.config.mjs (env), .env files or the host, none of
 // which the checks read, so scripts may name only these. The server URL is used for requests, never shown.
 // NODE_ENV (APF#16) is set by Next itself to development, production or test and only picks a code path.
-const ENV_NAMES = ["APLICATION_SERVER_URL", "NODE_ENV"];
+// DUCTURA_ADMIN_FRONT_TOKEN (ARH-S7c) goes only into a request header to Aplication_server, never to a page;
+// VERCEL and DUCTURA_ORIGIN_ONLY_CLOUDFLARE only pick the header the client address is read from.
+const ENV_NAMES = ["APLICATION_SERVER_URL", "DUCTURA_ADMIN_FRONT_TOKEN", "DUCTURA_ORIGIN_ONLY_CLOUDFLARE", "NODE_ENV", "VERCEL"];
 // next.config.mjs can also put values into the bundle (env, compiler.define, webpack, turbopack rules), so it
 // may hold only these keys; a new one is added here under review.
 const NEXT_CONFIG_KEYS = ["basePath", "poweredByHeader", "reactStrictMode", "agentRules", "allowedDevOrigins"];
@@ -319,7 +321,7 @@ describe("UI text sources", () => {
       'import p from "../poruke.json?/../app/x.js";', 'import p from "../poruke.json#/../app/x.js";',
       'import p from "./a.js?raw";', 'import p from "./a b.js";', 'import p from "..\\\\poruke.json";',
       "const t = process.env.QA_TEKST;", "const t = process.env.APLICATION_SERVER_URL_X;", "const t = process.env.NEXT_PUBLIC_X;",
-      "const t = process.env.NODE_ENV_X;",
+      "const t = process.env.NODE_ENV_X;", "const t = process.env.DUCTURA_ADMIN_FRONT_TOKEN_X;",
       'const u = new URL("../scripts/qa/a.txt", import.meta.url);', 'const u = new URL(/**/ "../a.txt", import.meta . url);',
       "const u = import.meta.resolve(x);", "const m = import.meta;", 'const c = require.context("../scripts", true);',
       'const r = require.resolve("../a.txt");', 'const r = __webpack_require__.u("x");',

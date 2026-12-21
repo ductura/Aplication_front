@@ -119,6 +119,32 @@ it("an unreachable server shows a message instead of data", async () => {
   expect(html).not.toContain(hr.institucije.dodaj);
 });
 
+it("the login page follows the login Aplication_server accepts", async () => {
+  kolacic.value = "";
+  let tijelo = { greska: "nije_prijavljen", prijava: "srv" };
+  vi.stubGlobal("fetch", async () => Response.json(tijelo, { status: 401 }));
+  const stranica = async (greska) => renderToStaticMarkup(await Prijava({ searchParams: Promise.resolve({ greska }) }));
+  let html = await stranica(undefined);
+  expect(html).toContain('href="/administracija/api/v1/prijava/srv"');
+  expect(html).not.toContain(hr.prijava.lozinka);
+  html = await stranica("istekla");
+  expect(html).toContain(hr.prijava.srv.greske.istekla);
+  expect(html).not.toContain(hr.prijava.srv.kljuc);
+  html = await stranica("bez_pristupa");
+  expect(html).toContain(hr.prijava.srv.greske.bez_pristupa);
+  expect(html).not.toContain(hr.prijava.srv.kljuc);
+  html = await stranica("potvrda");
+  expect(html).toContain(hr.prijava.srv.greske.potvrda);
+  expect(html).toContain('href="/aplikacija/operater/sigurnosni-kljuc"');
+  for (const g of ["toString", "<b>x</b>", ["istekla", "istekla"]]) {
+    expect(await stranica(g)).toMatch(/role="alert"><\/p>/);
+  }
+  tijelo = { greska: "nije_prijavljen" };
+  html = await stranica("istekla");
+  expect(html).toContain(hr.prijava.korisnickoIme);
+  expect(html).not.toContain("/prijava/srv");
+});
+
 it("repository has no TypeScript", () => {
   const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" });
   expect(files.split("\n").filter((f) => /\.(ts|tsx|mts|cts)$|(^|\/)tsconfig[^/]*\.json$/.test(f))).toEqual([]);

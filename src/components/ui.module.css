@@ -129,6 +129,15 @@
   border-color: var(--accent-hover);
 }
 
+/* A link with the look of the button, when the action opens another site. */
+a.primarni,
+a.sekundarni {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+
 .sekundarni,
 .sekundarniTamni {
   background: transparent;

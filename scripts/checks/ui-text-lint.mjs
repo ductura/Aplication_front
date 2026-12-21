@@ -22,7 +22,9 @@
 import { hasForbiddenTerm } from "./forbidden-terms.mjs";
 
 // Change only with review (Risk: critical): every entry is text that can reach code but never the page.
-const TECHNICAL = new Set(["GET", "POST", "Cache-Control", "Europe/Zagreb", "=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict", "; Secure"]);
+const TECHNICAL = new Set(["GET", "POST", "Cache-Control", "Europe/Zagreb", "=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict", "; Secure",
+  // the state cookie of the login from Institution_server (src/server/prijava-srv.js)
+  "__Host-", "__Host-ductura_admin_srv_state", "=; Max-Age=0; HttpOnly; SameSite=Lax; Path=/"]);
 const TECH_ATTRS =
   /^(className|key|href|lang|type|id|htmlFor|name|method|rel|target|role|scope|autoComplete|inputMode|src|dir|data-[\w-]+|aria-(hidden|live|current|invalid|describedby|labelledby|controls|expanded|busy|atomic|haspopup|pressed|selected|required|disabled|modal))$/;
 
@@ -33,14 +35,17 @@ const WORDS = new Set([
   // HTML and HTTP values, JS type names
   "alert", "button", "col", "row", "region", "submit", "number", "numeric", "off", "password", "username",
   "current-password", "light", "sheet", "hr", "hr-HR", "post", "manual", "same-origin", "no-store", "force-dynamic",
-  "content-length", "content-type", "cookie", "set-cookie", "retry-after", "sec-fetch-site", "string", "object",
+  "content-length", "content-type", "cookie", "set-cookie", "retry-after", "sec-fetch-site", "sec-fetch-mode", "sec-fetch-dest", "navigate", "document", "cross-site",
+  "cache-control", "referrer-policy", "no-referrer", "location", "x-vercel-forwarded-for", "cf-connecting-ip", "error", "string", "object",
   "true", "false", "ok", "status", "issuer", "student", "teacher", "noopener", "noreferrer", "production",
+  // headers to Aplication_server and the kind of login it accepts (src/server/prijava-srv.js, podaci.js)
+  "x-ductura-front-token", "x-ductura-klijent", "srv",
   // field keys and element ids
   "aaiDomena", "aaiDomena-pomoc", "fakultetId", "korisnickoIme", "lozinka", "prijava", "prijava-greska",
   "nova-institucija", "nova-institucija-naslov", "-greska",
   // state and error codes mapped to the catalogue
-  "aktivna", "greska", "nedostupan", "neispravno", "nema", "nepoznato", "obavezno", "odbijeno", "odjavljen", "opce",
-  "prijavljen", "zabranjeno", "zatrazena", "zauzeto",
+  "aktivna", "greska", "istekla", "nedostupan", "nedostupno", "neispravno", "nema", "nepoznato", "obavezno", "odbijeno", "odjavljen", "opce",
+  "potvrda", "previse", "prijavljen", "zabranjeno", "zatrazena", "zauzeto",
 ]);
 const isTechnical = (t) => {
   if (!/\p{L}/u.test(t) || TECHNICAL.has(t)) return true;
