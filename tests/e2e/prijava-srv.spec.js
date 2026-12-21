@@ -75,6 +75,21 @@ test("an account that is not an operator gets the reason, an unknown reason show
   await expect(gumb(page)).toBeVisible();
 });
 
+test("without a session or a fresh key the operator is told what to do next", async ({ page, context, request }) => {
+  await request.post(`${LAZNI}/__srv`, { data: { ishod: "second_factor_required" } });
+  await page.goto(`${APP}/prijava`);
+  await gumb(page).click();
+  await expect(page.getByText(t.greske.potvrda)).toBeVisible();
+  await expect(page.getByRole("link", { name: t.kljuc })).toHaveAttribute("href", "/aplikacija/operater/sigurnosni-kljuc");
+  expect(await context.cookies()).toEqual([]);
+
+  // The sign-in over AAI@EduHr lives behind the edge on the same origin; only the address is checked here.
+  await request.post(`${LAZNI}/__srv`, { data: { ishod: "login_required" } });
+  const korak = async (adresa) => (await page.request.get(adresa, { maxRedirects: 0 })).headers().location;
+  expect(await korak(await korak(await korak(`${APP}/api/v1/prijava/srv`)))).toBe("/api/v1/auth/login?returnTo=%2Fadministracija%2Fprijava");
+  expect(await context.cookies()).toEqual([]);
+});
+
 test("a start from another site goes to the login page first", async ({ page, context }) => {
   await context.route("http://localhost:3199/tuda", (r) =>
     r.fulfill({ contentType: "text/html", body: `<a href="${APP}/api/v1/prijava/srv">x</a>` }),

@@ -18,6 +18,8 @@ beforeEach(() => {
   pozivi = [];
   vi.stubEnv("APLICATION_SERVER_URL", "http://server.test:3110");
   vi.stubEnv("DUCTURA_ADMIN_FRONT_TOKEN", TOKEN);
+  vi.stubEnv("DUCTURA_ORIGIN_ONLY_CLOUDFLARE", "1");
+  vi.stubEnv("VERCEL", "");
   vi.stubGlobal("fetch", async (url, init) => {
     pozivi.push({ url, ...init });
     if (odgovor instanceof Error) throw odgovor;
@@ -36,7 +38,7 @@ const aps = (status, { location, kolacici = [] } = {}) => {
 };
 const zahtjev = (putanja, zaglavlja = {}) =>
   new Request(`http://127.0.0.1:3120/administracija/api/v1/prijava/srv${putanja}`, {
-    headers: { "sec-fetch-mode": "navigate", "x-forwarded-for": "203.0.113.7", ...zaglavlja },
+    headers: { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", "cf-connecting-ip": "203.0.113.7", ...zaglavlja },
   });
 const sazetak = (res) => [res.status, res.headers.get("location"), res.headers.getSetCookie()];
 
@@ -53,19 +55,33 @@ describe("GET /administracija/api/v1/prijava/srv", () => {
     expect(pozivi[0].headers.cookie).toBeUndefined();
   });
 
-  it("vouches only for the address the nearest proxy saw", async () => {
+  it("vouches for an address only from the platform's own header", async () => {
     odgovor = aps(303, { location: SRV, kolacici: [STATE] });
-    for (const [lanac, adresa] of [
-      ["203.0.113.7", "203.0.113.7"],
-      ["198.51.100.1, 10.0.0.9, 203.0.113.7", "203.0.113.7"],
-      ["203.0.113.7, nije-adresa", undefined],
-      ["2001:db8::1", "2001:db8::1"],
+    const sve = {
+      "cf-connecting-ip": "203.0.113.7",
+      "x-vercel-forwarded-for": "2001:db8::1",
+      "x-forwarded-for": "192.0.2.9",
+      "x-real-ip": "192.0.2.9",
+      "x-ductura-klijent": "192.0.2.9",
+      "x-ductura-front-token": "drugi",
+    };
+    for (const [cloudflare, vercel, zaglavlja, adresa] of [
+      ["1", "", sve, "203.0.113.7"],
+      ["1", "1", sve, "2001:db8::1"],
+      ["", "1", sve, "2001:db8::1"],
+      ["", "", sve, undefined],
+      ["true", "0", sve, undefined],
+      ["1", "", { ...sve, "cf-connecting-ip": "203.0.113.7, 192.0.2.9" }, undefined],
+      ["1", "", { ...sve, "cf-connecting-ip": "nije-adresa" }, undefined],
+      ["1", "", { ...sve, "cf-connecting-ip": "" }, undefined],
     ]) {
-      await pocetak.GET(zahtjev("", { "x-forwarded-for": lanac, "x-ductura-klijent": "192.0.2.1", "x-ductura-front-token": "podmetnut" }));
+      vi.stubEnv("DUCTURA_ORIGIN_ONLY_CLOUDFLARE", cloudflare);
+      vi.stubEnv("VERCEL", vercel);
+      await pocetak.GET(zahtjev("", zaglavlja));
       const { headers } = pozivi.at(-1);
-      expect(headers["x-ductura-klijent"], lanac).toBe(adresa);
+      expect(headers["x-ductura-klijent"], JSON.stringify([cloudflare, vercel, zaglavlja["cf-connecting-ip"]])).toBe(adresa);
       expect(headers["x-ductura-front-token"]).toBe(TOKEN);
-      expect(headers["x-forwarded-for"]).toBeUndefined();
+      expect(Object.keys(headers).sort()).toEqual(["accept", "x-ductura-front-token", ...(adresa ? ["x-ductura-klijent"] : [])]);
     }
   });
 
@@ -80,6 +96,7 @@ describe("GET /administracija/api/v1/prijava/srv", () => {
   it("starts only as a navigation, and from another site only by way of the login page", async () => {
     expect((await pocetak.GET(zahtjev("", { "sec-fetch-mode": "cors" }))).status).toBe(403);
     expect((await pocetak.GET(zahtjev("", { "sec-fetch-mode": "no-cors" }))).status).toBe(403);
+    for (const d of ["iframe", "empty", "image"]) expect((await pocetak.GET(zahtjev("", { "sec-fetch-dest": d }))).status, d).toBe(403);
     expect(sazetak(await pocetak.GET(zahtjev("", { "sec-fetch-site": "cross-site" })))).toEqual([303, "/administracija/prijava", []]);
     expect(pozivi).toEqual([]);
   });
@@ -124,6 +141,7 @@ describe("GET /administracija/api/v1/prijava/srv/povratak", () => {
       [400, "neispravno"],
       [401, "istekla"],
       [403, "nije_operater"],
+      [409, "potvrda"],
       [429, "previse"],
       [500, "nedostupno"],
       [502, "nedostupno"],
@@ -138,6 +156,21 @@ describe("GET /administracija/api/v1/prijava/srv/povratak", () => {
     expect((await povratak.GET(zahtjev(`/povratak${UPIT}`, { cookie: STATE }))).headers.get("location")).toMatch(/nedostupno$/);
   });
 
+  it("a return with a reason instead of a code asks nobody and says what to do next", async () => {
+    const PRIJAVA = "/api/v1/auth/login?returnTo=%2Fadministracija%2Fprijava";
+    for (const [upit, kamo] of [
+      ["error=login_required", PRIJAVA],
+      ["error=second_factor_required", "/administracija/prijava?greska=potvrda"],
+      ["error=https://drugdje.example/", "/administracija/prijava?greska=neispravno"],
+      ["error=", "/administracija/prijava?greska=neispravno"],
+      ["error=login_required&error=login_required", "/administracija/prijava?greska=neispravno"],
+      [`error=login_required&${UPIT.slice(1)}&returnTo=//drugdje.example`, PRIJAVA],
+    ]) {
+      expect(sazetak(await povratak.GET(zahtjev(`/povratak?${upit}`, { cookie: STATE }))), upit).toEqual([303, kamo, [BRISANJE]]);
+    }
+    expect(pozivi).toEqual([]);
+  });
+
   it("clears the state itself when Aplication_server cannot be reached", async () => {
     odgovor = new TypeError("fetch failed");
     expect(sazetak(await povratak.GET(zahtjev(`/povratak${UPIT}`, { cookie: STATE })))[2]).toEqual([BRISANJE]);
@@ -148,6 +181,7 @@ describe("GET /administracija/api/v1/prijava/srv/povratak", () => {
 
   it("refuses what is not a navigation, an oversized query and other methods", async () => {
     expect((await povratak.GET(zahtjev(`/povratak${UPIT}`, { "sec-fetch-mode": "cors" }))).status).toBe(403);
+    expect((await povratak.GET(zahtjev(`/povratak${UPIT}`, { "sec-fetch-dest": "iframe" }))).status).toBe(403);
     expect((await povratak.GET(zahtjev(`/povratak?code=${"k".repeat(600)}`))).headers.get("location")).toMatch(/neispravno$/);
     for (const ruta of [pocetak, povratak]) for (const m of ["HEAD", "POST", "PUT", "PATCH", "DELETE"]) expect(ruta[m]().status).toBe(405);
     expect(pozivi).toEqual([]);

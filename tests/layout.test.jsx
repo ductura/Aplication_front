@@ -127,7 +127,12 @@ it("the login page follows the login Aplication_server accepts", async () => {
   let html = await stranica(undefined);
   expect(html).toContain('href="/administracija/api/v1/prijava/srv"');
   expect(html).not.toContain(hr.prijava.lozinka);
-  expect(await stranica("istekla")).toContain(hr.prijava.srv.greske.istekla);
+  html = await stranica("istekla");
+  expect(html).toContain(hr.prijava.srv.greske.istekla);
+  expect(html).not.toContain(hr.prijava.srv.kljuc);
+  html = await stranica("potvrda");
+  expect(html).toContain(hr.prijava.srv.greske.potvrda);
+  expect(html).toContain('href="/aplikacija/operater/sigurnosni-kljuc"');
   for (const g of ["toString", "<b>x</b>", ["istekla", "istekla"]]) {
     expect(await stranica(g)).toMatch(/role="alert"><\/p>/);
   }

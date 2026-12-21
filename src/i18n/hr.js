@@ -22,10 +22,12 @@ export const hr = {
     srv: {
       uvod: "Administracija platforme. Ulaze samo operateri platforme, računom AAI@EduHr uz potvrdu sigurnosnim ključem.",
       gumb: "Prijava preko Ducture",
+      kljuc: "Potvrda ključem",
       greske: {
         istekla: "Prijava je istekla. Pokušajte ponovno.",
         neispravno: "Prijava nije dovršena u ovom pregledniku. Pokušajte ponovno.",
         nije_operater: "Ovaj račun nema ovlast operatera platforme.",
+        potvrda: "Potrebna je nova potvrda sigurnosnim ključem. Potvrdite ključem, vratite se ovamo i pokrenite prijavu.",
         previse: "Previše pokušaja prijave. Pokušajte ponovno malo kasnije.",
         nedostupno: "Prijava trenutačno nije dostupna. Pokušajte ponovno za nekoliko trenutaka.",
       },

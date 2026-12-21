@@ -26,7 +26,17 @@ Kad je na Aplication_serveru uključena zastavica `DUCTURA_ADMIN_PRIJAVA_SRV` (z
 2. Institution_server vraća preglednik na `GET /administracija/api/v1/prijava/srv/povratak?code=…&state=…`. Tu punu adresu treba upisati u `DUCTURA_APS_OPERATOR_LOGIN_URL` na Institution_serveru.
 3. Povratna ruta prosljeđuje upit i kolačić statea Aplication_serveru, vraća kolačić sesije i preusmjerava na `/administracija`. Svako odbijanje vodi na `/administracija/prijava?greska=…`.
 
-`DUCTURA_ADMIN_FRONT_TOKEN` mora biti isti na frontu i na Aplication_serveru (najmanje 32 znaka). Njime front jamči za adresu klijenta po kojoj Aplication_server ograničava pokušaje; bez njega ova prijava nije dostupna. Adresa je zadnji unos zaglavlja `X-Forwarded-For`, dakle ona koju je dodao proxy ispred fronta. Zato front smije biti dostupan samo kroz taj proxy, a proxy mora sam dodati ili zamijeniti to zaglavlje.
+Kad operater nema živu sesiju, Institution_server vraća preglednik na povratnu adresu uz `error=login_required` i bez koda, a front ga vodi na prijavu AAI@EduHr i zatim natrag na `/administracija/prijava`. Uz `error=second_factor_required` stranica prijave traži novu potvrdu ključem i vodi na `/aplikacija/operater/sigurnosni-kljuc`. Te su adrese na istom podrijetlu kao front (karta adresa D-318), pa ovaj dio traži edge.
+
+`DUCTURA_ADMIN_FRONT_TOKEN` mora biti isti na frontu i na Aplication_serveru (najmanje 32 znaka). Njime front jamči za adresu klijenta po kojoj Aplication_server broji pokušaje; bez njega ova prijava nije dostupna.
+
+Adresa klijenta čita se samo iz pouzdanog izvora, po istom pravilu kao u Institution_front_web_chrome (`src/client/edge-ip.ts`):
+
+- na Vercelu (`VERCEL=1`, postavlja platforma) iz `x-vercel-forwarded-for`;
+- iza Cloudflarea iz `CF-Connecting-IP`, samo uz `DUCTURA_ORIGIN_ONLY_CLOUDFLARE=1`. Postavi ga tek kad je servis dostupan isključivo preko Cloudflarea;
+- inače adresa nije poznata i svi klijenti fronta broje se zajedno. `X-Forwarded-For` se ne čita.
+
+Prije uključivanja zastavice na Aplication_serveru jedan od ta dva izvora mora biti podešen.
 
 ## Provjere i testovi
 

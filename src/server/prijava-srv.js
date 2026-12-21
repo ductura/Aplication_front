@@ -14,6 +14,9 @@ const POCETAK = "/api/admin/prijava/srv";
 const POVRATAK = `${POCETAK}/povratak`;
 const SRV_PUTANJA = "/api/v1/ops/aps-prijava";
 const MAX_UPIT = 512;
+// Pages of the institution app on the same origin (address map D-318): the
+// sign-in over AAI@EduHr, which comes back to this app's login page.
+const PRIJAVA_AAI = `/api/v1/auth/login?returnTo=${encodeURIComponent(`${BASE_PATH}/prijava`)}`;
 // Aplication_server waits up to 10 s for Institution_server to redeem the code.
 const ROK_POVRATKA_MS = 15_000;
 
@@ -43,22 +46,35 @@ const obrisiState = (request) =>
   );
 
 /**
- * Headers that vouch for the client address, or null without the shared
- * secret. The address is the last X-Forwarded-For entry: the one the proxy in
- * front of this app appended (or Next, from the socket). Entries before it come
- * from the client and are never read. Aplication_server parses the address.
+ * The client's address, only from a header that the platform in front of this
+ * app writes itself; the same rule as Institution_front_web_chrome
+ * (src/client/edge-ip.ts). On Vercel (VERCEL=1, set by the platform) that is
+ * x-vercel-forwarded-for. Behind Cloudflare it is CF-Connecting-IP, and only
+ * when DUCTURA_ORIGIN_ONLY_CLOUDFLARE is exactly "1": the operator's statement
+ * that this app answers Cloudflare alone. Anywhere else there is no address.
  */
+function adresaKlijenta(request) {
+  const izvor =
+    process.env.VERCEL === "1" ? "x-vercel-forwarded-for"
+    : process.env.DUCTURA_ORIGIN_ONLY_CLOUDFLARE === "1" ? "cf-connecting-ip"
+    : null;
+  const adresa = izvor === null ? "" : (request.headers.get(izvor)?.trim() ?? "");
+  return /^[0-9a-f:.]{2,45}$/i.test(adresa) ? adresa : null;
+}
+
+/** Headers that vouch for the client address, or null without the shared secret. */
 function zaglavljaKlijenta(request) {
   const token = process.env.DUCTURA_ADMIN_FRONT_TOKEN;
   if (!token || token.length < 32) return null;
-  const adresa = (request.headers.get("x-forwarded-for") ?? "").split(",").at(-1)?.trim() ?? "";
-  return { "x-ductura-front-token": token, ...(/^[0-9a-f:.]{2,45}$/i.test(adresa) ? { "x-ductura-klijent": adresa } : {}) };
+  const adresa = adresaKlijenta(request);
+  return { "x-ductura-front-token": token, ...(adresa ? { "x-ductura-klijent": adresa } : {}) };
 }
 
 /** Both routes are pages the browser opens, never something a page loads. */
 const nijeNavigacija = (request) => {
   const nacin = request.headers.get("sec-fetch-mode");
-  return nacin !== null && nacin !== "navigate";
+  const odrediste = request.headers.get("sec-fetch-dest");
+  return (nacin !== null && nacin !== "navigate") || (odrediste !== null && odrediste !== "document");
 };
 const odbijeno = () => new Response(null, { status: 403, headers: { "cache-control": "no-store" } });
 
@@ -71,6 +87,7 @@ const GRESKE = new Map([
   [400, "neispravno"],
   [401, "istekla"],
   [403, "nije_operater"],
+  [409, "potvrda"],
   [429, "previse"],
 ]);
 const greskaIz = (res) => GRESKE.get(res?.status) ?? "nedostupno";
@@ -93,9 +110,17 @@ export async function pocetakPrijave(request) {
 /** @param {Request} request */
 export async function povratakPrijave(request) {
   if (nijeNavigacija(request)) return odbijeno();
-  const { search } = new URL(request.url);
+  const { search, searchParams } = new URL(request.url);
   const zaglavlja = zaglavljaKlijenta(request);
   if (search.length > MAX_UPIT) return naPrijavu("neispravno", obrisiState(request));
+  // Institution_server sent the browser back without a code: the person has to
+  // sign in there, or use the security key again, and then start once more.
+  const razlog = searchParams.getAll("error");
+  if (razlog.length > 0) {
+    const brisanje = obrisiState(request);
+    if (razlog.length === 1 && razlog[0] === "login_required") return preusmjeri(PRIJAVA_AAI, brisanje);
+    return naPrijavu(razlog.length === 1 && razlog[0] === "second_factor_required" ? "potvrda" : "neispravno", brisanje);
+  }
   if (!zaglavlja) return naPrijavu("nedostupno", obrisiState(request));
   const state = kolaciciStatea(request);
   const res = await pozoviServer(`${POVRATAK}${search}`, {
