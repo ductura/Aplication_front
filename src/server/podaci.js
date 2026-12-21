@@ -19,6 +19,17 @@ export async function dohvatiSesiju() {
   return { stanje: "prijavljen", admin: admin && typeof admin === "object" ? admin : {} };
 }
 
+/**
+ * How a signed-out admin signs in: "srv" when Aplication_server takes logins
+ * from Institution_server only, else its own user name and password.
+ * @returns {Promise<"srv" | "lozinka">}
+ */
+export async function dohvatiNacinPrijave() {
+  const res = await pozoviServer("/api/admin/ja");
+  if (res?.status !== 401) return "lozinka";
+  return (await procitajJson(res))?.prijava === "srv" ? "srv" : "lozinka";
+}
+
 // "odjavljen" | "nedostupan" | the parsed body.
 async function citaj(putanja) {
   const res = await pozoviServer(putanja, { kolacic: await kolacic() });

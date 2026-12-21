@@ -19,6 +19,17 @@ export const hr = {
       minuta
         ? `Previše neuspjelih pokušaja. Pokušajte ponovno za ${minuta} min.`
         : "Previše neuspjelih pokušaja. Pokušajte ponovno malo kasnije.",
+    srv: {
+      uvod: "Administracija platforme. Ulaze samo operateri platforme, računom AAI@EduHr uz potvrdu sigurnosnim ključem.",
+      gumb: "Prijava preko Ducture",
+      greske: {
+        istekla: "Prijava je istekla. Pokušajte ponovno.",
+        neispravno: "Prijava nije dovršena u ovom pregledniku. Pokušajte ponovno.",
+        nije_operater: "Ovaj račun nema ovlast operatera platforme.",
+        previse: "Previše pokušaja prijave. Pokušajte ponovno malo kasnije.",
+        nedostupno: "Prijava trenutačno nije dostupna. Pokušajte ponovno za nekoliko trenutaka.",
+      },
+    },
   },
   institucije: {
     naslov: "Institucije",

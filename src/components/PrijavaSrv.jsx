@@ -1,0 +1,26 @@
+import { hr } from "../i18n/hr.js";
+import { api } from "../lib/putanje.js";
+import ui from "./ui.module.css";
+
+const t = hr.prijava.srv;
+
+/**
+ * Login issued by Institution_server. A plain link, not <Link>: Next would
+ * prefetch the address and start a login nobody asked for.
+ * @param {{greska?: string | string[]}} props
+ */
+export default function PrijavaSrv({ greska }) {
+  const poruka = typeof greska === "string" && Object.hasOwn(t.greske, greska) ? t.greske[greska] : "";
+  return (
+    <div className={ui.obrazac}>
+      <p className={ui.greska} role="alert">
+        {poruka}
+      </p>
+      <div className={ui.radnje}>
+        <a className={ui.primarni} href={api("/prijava/srv")}>
+          {t.gumb}
+        </a>
+      </div>
+    </div>
+  );
+}
