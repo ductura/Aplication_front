@@ -98,7 +98,7 @@ function rukujPrijavomSrv(req, res, url) {
   const r = `${req.method} ${url.pathname}`;
   if (r === "POST /api/admin/prijava") return odbij(404, "nije_dostupno");
   if (r === "GET /api/v1/ops/aps-prijava") {
-    if (srv.ishod === "login_required" || srv.ishod === "second_factor_required") return kamo(303, `${srv.povratak}?error=${srv.ishod}`);
+    if (["login_required", "second_factor_required", "access_denied"].includes(srv.ishod)) return kamo(303, `${srv.povratak}?error=${srv.ishod}`);
     const kod = randomBytes(32).toString("base64url");
     const state = url.searchParams.get("state");
     kodovi.set(kod, state);

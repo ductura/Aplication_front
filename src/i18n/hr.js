@@ -28,6 +28,7 @@ export const hr = {
         neispravno: "Prijava nije dovršena u ovom pregledniku. Pokušajte ponovno.",
         nije_operater: "Ovaj račun nema ovlast operatera platforme.",
         potvrda: "Potrebna je nova potvrda sigurnosnim ključem. Potvrdite ključem, vratite se ovamo i pokrenite prijavu.",
+        bez_pristupa: "Ovaj račun ne može u administraciju platforme: nije račun operatera ili ima i ulogu administratora aplikacije.",
         previse: "Previše pokušaja prijave. Pokušajte ponovno malo kasnije.",
         nedostupno: "Prijava trenutačno nije dostupna. Pokušajte ponovno za nekoliko trenutaka.",
       },

@@ -130,6 +130,9 @@ it("the login page follows the login Aplication_server accepts", async () => {
   html = await stranica("istekla");
   expect(html).toContain(hr.prijava.srv.greske.istekla);
   expect(html).not.toContain(hr.prijava.srv.kljuc);
+  html = await stranica("bez_pristupa");
+  expect(html).toContain(hr.prijava.srv.greske.bez_pristupa);
+  expect(html).not.toContain(hr.prijava.srv.kljuc);
   html = await stranica("potvrda");
   expect(html).toContain(hr.prijava.srv.greske.potvrda);
   expect(html).toContain('href="/aplikacija/operater/sigurnosni-kljuc"');

@@ -83,6 +83,11 @@ test("without a session or a fresh key the operator is told what to do next", as
   await expect(page.getByRole("link", { name: t.kljuc })).toHaveAttribute("href", "/aplikacija/operater/sigurnosni-kljuc");
   expect(await context.cookies()).toEqual([]);
 
+  await request.post(`${LAZNI}/__srv`, { data: { ishod: "access_denied" } });
+  await gumb(page).click();
+  await expect(page.getByText(t.greske.bez_pristupa)).toBeVisible();
+  await expect(page.getByRole("link", { name: t.kljuc })).toHaveCount(0);
+
   // The sign-in over AAI@EduHr lives behind the edge on the same origin; only the address is checked here.
   await request.post(`${LAZNI}/__srv`, { data: { ishod: "login_required" } });
   const korak = async (adresa) => (await page.request.get(adresa, { maxRedirects: 0 })).headers().location;

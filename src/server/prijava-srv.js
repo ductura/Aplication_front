@@ -90,6 +90,11 @@ const GRESKE = new Map([
   [409, "potvrda"],
   [429, "previse"],
 ]);
+/** Reasons Institution_server returns instead of a code, shown on the login page. */
+const RAZLOZI_SRV = new Map([
+  ["second_factor_required", "potvrda"],
+  ["access_denied", "bez_pristupa"],
+]);
 const greskaIz = (res) => GRESKE.get(res?.status) ?? "nedostupno";
 
 /** @param {Request} request */
@@ -119,7 +124,7 @@ export async function povratakPrijave(request) {
   if (razlog.length > 0) {
     const brisanje = obrisiState(request);
     if (razlog.length === 1 && razlog[0] === "login_required") return preusmjeri(PRIJAVA_AAI, brisanje);
-    return naPrijavu(razlog.length === 1 && razlog[0] === "second_factor_required" ? "potvrda" : "neispravno", brisanje);
+    return naPrijavu((razlog.length === 1 && RAZLOZI_SRV.get(razlog[0])) || "neispravno", brisanje);
   }
   if (!zaglavlja) return naPrijavu("nedostupno", obrisiState(request));
   const state = kolaciciStatea(request);

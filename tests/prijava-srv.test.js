@@ -161,6 +161,8 @@ describe("GET /administracija/api/v1/prijava/srv/povratak", () => {
     for (const [upit, kamo] of [
       ["error=login_required", PRIJAVA],
       ["error=second_factor_required", "/administracija/prijava?greska=potvrda"],
+      ["error=access_denied", "/administracija/prijava?greska=bez_pristupa"],
+      ["error=toString", "/administracija/prijava?greska=neispravno"],
       ["error=https://drugdje.example/", "/administracija/prijava?greska=neispravno"],
       ["error=", "/administracija/prijava?greska=neispravno"],
       ["error=login_required&error=login_required", "/administracija/prijava?greska=neispravno"],
