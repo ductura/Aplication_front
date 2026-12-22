@@ -8,6 +8,7 @@
 // DUCTURA_ADMIN_PRIJAVA_SRV is off it answers 404 and nobody signs in here.
 import { BASE_PATH } from "../lib/putanje.js";
 import { kolaciciZaPreglednik, pozoviServer } from "./aplication-server.js";
+import { zaglavljaKlijenta } from "./klijent.js";
 
 const STATE_KOLACICI = ["__Host-ductura_admin_srv_state", "ductura_admin_srv_state"];
 const POCETAK = "/api/admin/prijava/srv";
@@ -44,31 +45,6 @@ const obrisiState = (request) =>
   [...new Set(kolaciciStatea(request).map((dio) => dio.slice(0, dio.indexOf("="))))].map(
     (ime) => `${ime}=; Max-Age=0; HttpOnly; SameSite=Lax; Path=/${ime.startsWith("__Host-") ? "; Secure" : ""}`,
   );
-
-/**
- * The client's address, only from a header that the platform in front of this
- * app writes itself; the same rule as Institution_front_web_chrome
- * (src/client/edge-ip.ts). On Vercel (VERCEL=1, set by the platform) that is
- * x-vercel-forwarded-for. Behind Cloudflare it is CF-Connecting-IP, and only
- * when DUCTURA_ORIGIN_ONLY_CLOUDFLARE is exactly "1": the operator's statement
- * that this app answers Cloudflare alone. Anywhere else there is no address.
- */
-function adresaKlijenta(request) {
-  const izvor =
-    process.env.VERCEL === "1" ? "x-vercel-forwarded-for"
-    : process.env.DUCTURA_ORIGIN_ONLY_CLOUDFLARE === "1" ? "cf-connecting-ip"
-    : null;
-  const adresa = izvor === null ? "" : (request.headers.get(izvor)?.trim() ?? "");
-  return /^[0-9a-f:.]{2,45}$/i.test(adresa) ? adresa : null;
-}
-
-/** Headers that vouch for the client address, or null without the shared secret. */
-function zaglavljaKlijenta(request) {
-  const token = process.env.DUCTURA_ADMIN_FRONT_TOKEN;
-  if (!token || token.length < 32) return null;
-  const adresa = adresaKlijenta(request);
-  return { "x-ductura-front-token": token, ...(adresa ? { "x-ductura-klijent": adresa } : {}) };
-}
 
 /** Both routes are pages the browser opens, never something a page loads. */
 const nijeNavigacija = (request) => {
