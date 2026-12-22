@@ -140,7 +140,19 @@ it("the login page follows the login Aplication_server accepts", async () => {
     expect(await stranica(g)).toMatch(/role="alert"><\/p>/);
   }
   tijelo = { greska: "nije_prijavljen" };
+  html = await stranica("nedostupno");
+  expect(html).toContain(hr.prijava.srv.greske.nedostupno);
+  expect(html).toContain(hr.prijava.korisnickoIme);
+  vi.stubGlobal("fetch", async () => {
+    throw new TypeError("fetch failed");
+  });
+  html = await stranica("nedostupno");
+  expect(html).toContain(hr.prijava.srv.greske.nedostupno);
+  expect(html).toContain(hr.prijava.korisnickoIme);
+  expect(await stranica(undefined)).not.toContain(hr.prijava.srv.greske.nedostupno);
+  vi.stubGlobal("fetch", async () => Response.json(tijelo, { status: 401 }));
   html = await stranica("istekla");
+  expect(html).not.toContain(hr.prijava.srv.greske.istekla);
   expect(html).toContain(hr.prijava.korisnickoIme);
   expect(html).not.toContain("/prijava/srv");
 });

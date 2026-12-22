@@ -1,5 +1,6 @@
 import { hr } from "../i18n/hr.js";
 import { SIGURNOSNI_KLJUC, api } from "../lib/putanje.js";
+import PorukaPrijave from "./PorukaPrijave.jsx";
 import ui from "./ui.module.css";
 
 const t = hr.prijava.srv;
@@ -14,9 +15,7 @@ export default function PrijavaSrv({ greska }) {
   const trebaKljuc = greska === "potvrda";
   return (
     <div className={ui.obrazac}>
-      <p className={ui.greska} role="alert">
-        {poruka}
-      </p>
+      <PorukaPrijave poruka={poruka} />
       <div className={ui.radnje}>
         <a className={ui.primarni} href={api("/prijava/srv")}>
           {t.gumb}

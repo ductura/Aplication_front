@@ -10,6 +10,11 @@ const APP = "http://127.0.0.1:3125/administracija";
 const t = hr.prijava.srv;
 const gumb = (page) => page.getByRole("link", { name: t.gumb });
 
+async function bezOzbiljnihNalaza(page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => v.id)).toEqual([]);
+}
+
 test.beforeEach(async ({ request }) => {
   await request.post(`${LAZNI}/__reset`);
   await request.post(`${LAZNI}/__srv`, { data: { ukljuceno: true, povratak: `${APP}/api/v1/prijava/srv/povratak` } });
@@ -29,8 +34,7 @@ test("an operator signs in through Institution_server and lands in the app", asy
   await expect(page).toHaveURL(`${APP}/prijava`);
   await expect(page.getByText(t.uvod)).toBeVisible();
   await expect(page.getByLabel(hr.prijava.lozinka)).toHaveCount(0);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => v.id)).toEqual([]);
+  await bezOzbiljnihNalaza(page);
 
   await gumb(page).click();
   await expect(page).toHaveURL(APP);
@@ -80,6 +84,8 @@ test("without a session or a fresh key the operator is told what to do next", as
   await page.goto(`${APP}/prijava`);
   await gumb(page).click();
   await expect(page.getByText(t.greske.potvrda)).toBeVisible();
+  await expect(page.getByText(t.greske.potvrda)).toBeFocused();
+  await bezOzbiljnihNalaza(page);
   await expect(page.getByRole("link", { name: t.kljuc })).toHaveAttribute("href", "/aplikacija/operater/sigurnosni-kljuc");
   expect(await context.cookies()).toEqual([]);
 
@@ -103,4 +109,12 @@ test("a start from another site goes to the login page first", async ({ page, co
   await page.getByRole("link").click();
   await expect(page).toHaveURL(`${APP}/prijava`);
   expect(await context.cookies()).toEqual([]);
+});
+
+test("a login that is unavailable says so next to the password form too", async ({ page, request }) => {
+  await request.post(`${LAZNI}/__reset`);
+  await page.goto(`${APP}/prijava?greska=nedostupno`);
+  await expect(page.getByLabel(hr.prijava.lozinka)).toBeVisible();
+  await expect(page.getByText(t.greske.nedostupno)).toBeFocused();
+  await bezOzbiljnihNalaza(page);
 });
