@@ -3,14 +3,19 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { hr } from "../i18n/hr.js";
 import { api } from "../lib/putanje.js";
+import PorukaPrijave from "./PorukaPrijave.jsx";
 import ui from "./ui.module.css";
 
 const t = hr.prijava;
 const bezPretplate = () => () => {};
 
-export default function ObrazacPrijave() {
+/**
+ * @param {{poruka?: string}} props `poruka` is why the page was opened; it goes away once the form is sent.
+ */
+export default function ObrazacPrijave({ poruka = "" }) {
   const router = useRouter();
   const [greska, setGreska] = useState("");
+  const [poslano, setPoslano] = useState(false);
   const [saljem, setSaljem] = useState(false);
   const imeRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   // Until hydration the button stays disabled, so the browser can never send
@@ -19,6 +24,7 @@ export default function ObrazacPrijave() {
 
   async function posalji(e) {
     e.preventDefault();
+    setPoslano(true);
     const podaci = new FormData(e.currentTarget);
     const korisnickoIme = String(podaci.get("korisnickoIme") ?? "");
     const lozinka = String(podaci.get("lozinka") ?? "");
@@ -52,6 +58,7 @@ export default function ObrazacPrijave() {
 
   return (
     <form method="post" className={ui.obrazac} onSubmit={posalji} noValidate aria-describedby={greska ? "prijava-greska" : undefined}>
+      {poruka && !poslano && <PorukaPrijave poruka={poruka} />}
       <div className={ui.polje}>
         <label htmlFor="korisnickoIme">{t.korisnickoIme}</label>
         <input ref={imeRef} id="korisnickoIme" name="korisnickoIme" autoComplete="username" required maxLength={256} />

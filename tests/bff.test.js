@@ -20,6 +20,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   delete process.env.APLICATION_SERVER_URL;
 });
 
@@ -78,7 +79,6 @@ describe("POST /administracija/api/prijava", () => {
       expect((await prijava.POST(zahtjev("/prijava", podaci, sve))).status).toBe(204);
       expect(pozivi.at(-1).headers).toEqual({ accept: "application/json", "content-type": "application/json", ...ocekivano });
     }
-    vi.unstubAllEnvs();
   });
 
   it("401, 429 with Retry-After, and an unreachable server", async () => {

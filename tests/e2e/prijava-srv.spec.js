@@ -117,4 +117,11 @@ test("a login that is unavailable says so next to the password form too", async 
   await expect(page.getByLabel(hr.prijava.lozinka)).toBeVisible();
   await expect(page.getByText(t.greske.nedostupno)).toBeFocused();
   await bezOzbiljnihNalaza(page);
+  // Once the form is sent, only its own answer is shown.
+  await page.getByLabel(hr.prijava.korisnickoIme).fill("admin-test");
+  await page.getByLabel(hr.prijava.lozinka).fill("kriva");
+  await page.getByRole("button", { name: hr.prijava.posalji }).click();
+  await expect(page.getByText(hr.prijava.pogresno)).toBeVisible();
+  await expect(page.getByText(t.greske.nedostupno)).toHaveCount(0);
+  await bezOzbiljnihNalaza(page);
 });

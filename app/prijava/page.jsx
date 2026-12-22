@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import ObrazacPrijave from "../../src/components/ObrazacPrijave.jsx";
-import PorukaPrijave from "../../src/components/PorukaPrijave.jsx";
 import PrijavaSrv from "../../src/components/PrijavaSrv.jsx";
 import Traka from "../../src/components/Traka.jsx";
 import ui from "../../src/components/ui.module.css";
@@ -26,10 +25,7 @@ export default async function Prijava({ searchParams } = {}) {
         <section className={`sheet ${styles.sheet} ${ui.list} ${ui.uzak}`} data-sheet-theme="light">
           <h1>{hr.prijava.naslov}</h1>
           <p>{srv ? hr.prijava.srv.uvod : hr.prijava.uvod}</p>
-          <div className={ui.obrazac}>
-            {nedostupno && <PorukaPrijave poruka={hr.prijava.srv.greske.nedostupno} />}
-            {srv ? <PrijavaSrv greska={greska} /> : <ObrazacPrijave />}
-          </div>
+          {srv ? <PrijavaSrv greska={greska} /> : <ObrazacPrijave poruka={nedostupno ? hr.prijava.srv.greske.nedostupno : ""} />}
         </section>
       </main>
     </>

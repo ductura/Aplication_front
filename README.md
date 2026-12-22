@@ -36,7 +36,7 @@ Adresa klijenta čita se samo iz pouzdanog izvora, po istom pravilu kao u Instit
 - iza Cloudflarea iz `CF-Connecting-IP`, samo uz `DUCTURA_ORIGIN_ONLY_CLOUDFLARE=1`. Postavi ga tek kad je servis dostupan isključivo preko Cloudflarea;
 - inače adresa nije poznata i svi klijenti fronta broje se zajedno. `X-Forwarded-For` se ne čita.
 
-Prije uključivanja zastavice na Aplication_serveru jedan od ta dva izvora mora biti podešen.
+Izvor vrijedi i za prijavu lozinkom i za prijavu preko Institution_servera. Prije uključivanja zastavice na Aplication_serveru jedan od ta dva izvora mora biti podešen.
 
 ## Provjere i testovi
 
