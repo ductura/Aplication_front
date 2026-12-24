@@ -34,13 +34,13 @@ jobs:
 
   # Shared scans from ductura/zajednicke-provjere, pinned to a full SHA (DAN-1555).
   secret-scan:
-    uses: ductura/zajednicke-provjere/.github/workflows/secret-scan.yml@eb524c3446546441f8aa2b838c6c72b72aa0867d # main 2026-12-24
+    uses: ductura/zajednicke-provjere/.github/workflows/secret-scan.yml@eb524c3446546441f8aa2b838c6c72b72aa0867d # v0 main 2026-12-24
 
   # Only a pull request has something to compare, so the job is skipped on push;
   # ci-ok allows exactly that skip (allow-skipped below).
   dependency-review:
     if: ${{ github.event_name == 'pull_request' }}
-    uses: ductura/zajednicke-provjere/.github/workflows/dependency-review.yml@eb524c3446546441f8aa2b838c6c72b72aa0867d # main 2026-12-24
+    uses: ductura/zajednicke-provjere/.github/workflows/dependency-review.yml@eb524c3446546441f8aa2b838c6c72b72aa0867d # v0 main 2026-12-24
 
   # The one required status: a plain job, so the check is named exactly ci-ok.
   # Body is the block of ductura/zajednicke-provjere ci-ok.yml (between ci-ok:begin and ci-ok:end).

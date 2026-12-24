@@ -62,7 +62,7 @@ describe("workflow checker", () => {
     expect(steps.find((step) => step.uses?.startsWith("actions/checkout@"))?.with?.["persist-credentials"]).toBe(false);
   });
 
-  const SHARED = /^ductura\/\.github\/\.github\/workflows\/(secret-scan|dependency-review)\.yml@[0-9a-f]{40}$/;
+  const SHARED = /^ductura\/zajednicke-provjere\/\.github\/workflows\/(secret-scan|dependency-review)\.yml@[0-9a-f]{40}$/;
   const ciDoc = () => parse(readFileSync(".github/workflows/ci.yml", "utf8"));
 
   it("calls the shared secret scan and dependency review pinned to a SHA; the review runs only on pull requests", () => {
