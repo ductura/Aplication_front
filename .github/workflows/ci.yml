@@ -32,18 +32,18 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
 
-  # Shared scans from ductura/.github, pinned to a full SHA (DAN-1555).
+  # Shared scans from ductura/zajednicke-provjere, pinned to a full SHA (DAN-1555).
   secret-scan:
-    uses: ductura/.github/.github/workflows/secret-scan.yml@97c31e9178438ef0d7e663a609cea1b459a3e3aa # v0 main nakon .github#89
+    uses: ductura/zajednicke-provjere/.github/workflows/secret-scan.yml@eb524c3446546441f8aa2b838c6c72b72aa0867d # main 2026-12-24
 
   # Only a pull request has something to compare, so the job is skipped on push;
   # ci-ok allows exactly that skip (allow-skipped below).
   dependency-review:
     if: ${{ github.event_name == 'pull_request' }}
-    uses: ductura/.github/.github/workflows/dependency-review.yml@e4a3d447ce84e8c9883822b175e6425eb0cec703 # v0 main nakon .github#245
+    uses: ductura/zajednicke-provjere/.github/workflows/dependency-review.yml@eb524c3446546441f8aa2b838c6c72b72aa0867d # main 2026-12-24
 
   # The one required status: a plain job, so the check is named exactly ci-ok.
-  # Body is the block of ductura/.github ci-ok.yml (between ci-ok:begin and ci-ok:end).
+  # Body is the block of ductura/zajednicke-provjere ci-ok.yml (between ci-ok:begin and ci-ok:end).
   # Green only when every job above succeeded; failure, cancelled or a missing result fails it.
   ci-ok:
     if: ${{ always() }}
