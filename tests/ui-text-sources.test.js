@@ -251,6 +251,7 @@ describe("UI text sources", () => {
   // until someone decides how it is checked.
   it("the repository root holds only reviewed entries", () => {
     const ROOT = new Set([
+      "AGENTS.md", "CLAUDE.md",
       // .env.example (APF#16) lists variable names for local setup; Next does not load it.
       ".env.example", ".github", ".gitignore", "app", "src", "public", "scripts", "tests", "README.md", "LICENSE", "package.json", "pnpm-lock.yaml",
       "eslint.config.mjs", "next.config.mjs", "playwright.config.mjs", "vitest.config.mjs",
