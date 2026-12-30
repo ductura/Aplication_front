@@ -242,3 +242,37 @@ describe("POST /administracija/api/v1/institucije/{id}/ponovi", () => {
     for (const m of ["POST", "GET", "PUT", "PATCH", "DELETE"]) expect(ponoviV1[m]).toBe(ponovi[m]);
   });
 });
+
+describe("Aplication_server attempt summary", () => {
+  const zadnji = "2026-11-18T22:03:00Z";
+  it("shows a timed-out attempt without leaking the diagnostic or inventing rows", async () => {
+    const zadnjaGreska = "private diagnostic";
+    const html = await sa({ stanje: "u_izradi", zadnjaGreska }, {
+      pokusaji: { ukupno: 1, zadnji, zadnjaGreska, kodGreske: null },
+    });
+    expect(html).toContain(hr.instanca.neuspjeliPokusaj(1));
+    expect(html).toContain(hr.povijest.sazetak);
+    expect(html).toMatch(/18\. ?11\. ?2026\.? ?23:03/);
+    expect(html).not.toContain(zadnjaGreska);
+    expect(html).not.toContain(hr.povijest.prazno);
+    expect(html).not.toContain(hr.povijest.opisTablice);
+  });
+
+  it("uses the current total after recovery even if the old count is stale", async () => {
+    const html = await sa({ stanje: "aktivna", pokusaja: 1 }, {
+      pokusaji: { ukupno: 2, zadnji, zadnjaGreska: null, kodGreske: null },
+    });
+    expect(html).toContain(`<dt>${hr.instanca.pokusaja}</dt><dd>2</dd>`);
+    expect(html).not.toContain(hr.povijest.prazno);
+    expect(html).not.toContain(hr.ponovi.gumb);
+  });
+
+  it("distinguishes zero from an invalid count", async () => {
+    expect(await sa({}, { pokusaji: { ukupno: 0, zadnji: null } })).toContain(hr.povijest.prazno);
+    for (const ukupno of [-1, 0.5, "1", null]) {
+      const html = await sa({}, { pokusaji: { ukupno } });
+      expect(html).toContain(hr.povijest.nedostupno);
+      expect(html).not.toContain(hr.povijest.prazno);
+    }
+  });
+});

@@ -111,6 +111,9 @@ export const hr = {
     nema: "Institucija nije pronađena.",
   },
   povijest: {
+    sazetak: "Sažetak pokušaja",
+    zadnji: "Zadnji pokušaj",
+    nedostupno: "Broj pokušaja trenutačno nije dostupan.",
     naslov: "Povijest pokušaja",
     prazno: "Još nema zabilježenih pokušaja podizanja instance.",
     opisTablice: "Pokušaji podizanja instance, od najnovijeg",
