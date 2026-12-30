@@ -34,6 +34,7 @@ export default async function Institucija({ params }) {
   const sazetak = i?.pokusaji != null && !Array.isArray(i.pokusaji);
   const ukupno = sazetak ? i.pokusaji.ukupno : p.pokusaja;
   const pokusaja = Number.isSafeInteger(ukupno) && ukupno >= 0 ? ukupno : null;
+  const zadnji = typeof i?.pokusaji?.zadnji === "string" ? i.pokusaji.zadnji : null;
 
   return (
     <>
@@ -81,7 +82,7 @@ export default async function Institucija({ params }) {
                     <dt>{t.pokusaja}</dt>
                     <dd>{pokusaja}</dd>
                     <dt>{hr.povijest.zadnji}</dt>
-                    <dd>{vrijeme(typeof i.pokusaji.zadnji === "string" ? i.pokusaji.zadnji : null)}</dd>
+                    <dd>{vrijeme(zadnji)}</dd>
                   </dl>
                 )
               ) : (
