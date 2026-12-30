@@ -30,7 +30,11 @@ export default async function Institucija({ params }) {
   const i = dohvacena === "nema" ? null : dohvacena;
   const p = i?.provisioning ?? {};
   const stanje = p.stanje;
-  const pokusaja = Number.isSafeInteger(p.pokusaja) ? p.pokusaja : null;
+  // Aplication_server returns a summary. Older responses carry individual rows.
+  const sazetak = i?.pokusaji != null && !Array.isArray(i.pokusaji);
+  const ukupno = sazetak ? i.pokusaji.ukupno : p.pokusaja;
+  const pokusaja = Number.isSafeInteger(ukupno) && ukupno >= 0 ? ukupno : null;
+  const zadnji = typeof i?.pokusaji?.zadnji === "string" ? i.pokusaji.zadnji : null;
 
   return (
     <>
@@ -67,8 +71,23 @@ export default async function Institucija({ params }) {
                   <PonoviPokusaj id={i.id} />
                 </>
               )}
-              <h2>{hr.povijest.naslov}</h2>
-              <PovijestPokusaja pokusaji={i.pokusaji} />
+              <h2>{sazetak ? hr.povijest.sazetak : hr.povijest.naslov}</h2>
+              {sazetak ? (
+                pokusaja === null ? (
+                  <p className={ui.pomoc}>{hr.povijest.nedostupno}</p>
+                ) : pokusaja === 0 ? (
+                  <p className={ui.pomoc}>{hr.povijest.prazno}</p>
+                ) : (
+                  <dl className={ui.podaci}>
+                    <dt>{t.pokusaja}</dt>
+                    <dd>{pokusaja}</dd>
+                    <dt>{hr.povijest.zadnji}</dt>
+                    <dd>{vrijeme(zadnji)}</dd>
+                  </dl>
+                )
+              ) : (
+                <PovijestPokusaja pokusaji={i.pokusaji} />
+              )}
               <h2>{t.podaci}</h2>
               <dl className={ui.podaci}>
                 <dt>{t.slug}</dt>
@@ -81,7 +100,7 @@ export default async function Institucija({ params }) {
                 <dd>{vrijeme(p.zatrazeno)}</dd>
                 <dt>{t.aktivirano}</dt>
                 <dd>{vrijeme(p.aktivirano)}</dd>
-                {pokusaja !== null && (
+                {!sazetak && pokusaja !== null && (
                   <>
                     <dt>{t.pokusaja}</dt>
                     <dd>{pokusaja}</dd>

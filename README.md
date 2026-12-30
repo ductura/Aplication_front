@@ -12,11 +12,11 @@ Administratorska aplikacija platforme Ductura (front). Gradi se u Next.js na Nod
 | --- | --- |
 | `/administracija/prijava` | prijava administratora platforme korisničkim imenom i lozinkom ili, kad to Aplication_server traži, preko Institution_servera; ovamo vodi i odjava |
 | `/administracija` | institucije s brojem računa po ulozi i obrazac za novu instituciju |
-| `/administracija/institucije/[id]` | stanje instance (zatražena, u izradi, aktivna, odbijena), povijest pokušaja podizanja instance (od najnovijeg) i podaci institucije; dok je instanca zatražena ili u izradi, stranica se sama osvježava i nudi gumb „Pokušaj ponovno” |
+| `/administracija/institucije/[id]` | stanje instance (zatražena, u izradi, aktivna, odbijena), broj i vrijeme zadnjeg pokušaja podizanja instance (ili povijest od najnovijeg ako server šalje niz) i podaci institucije; dok je instanca zatražena ili u izradi, stranica se sama osvježava i nudi gumb „Pokušaj ponovno” |
 
 Rute BFF-a (preglednik, `/administracija/api/v1`): `POST /prijava`, `POST /odjava`, `POST /institucije`, `POST /institucije/{id}/ponovi`. Mutacije primaju samo JSON s istog izvora; tijelo je ograničeno na 16 KB i ne učitava se cijelo prije provjere (preveliki `Content-Length` odbija se odmah, a tok bez njega prekida se čim prijeđe granicu; `413`).
 
-Rute Aplication_servera koje front koristi: `POST /api/admin/prijava`, `POST /api/admin/odjava`, `GET /api/admin/ja`, `GET /api/admin/fakulteti`, `GET/POST /api/admin/institutions`, `GET /api/admin/institutions/{id}` (institucija s poviješću pokušaja) i `POST /api/admin/institutions/{id}/ponovi` (novi pokušaj podizanja instance).
+Rute Aplication_servera koje front koristi: `POST /api/admin/prijava`, `POST /api/admin/odjava`, `GET /api/admin/ja`, `GET /api/admin/fakulteti`, `GET/POST /api/admin/institutions`, `GET /api/admin/institutions/{id}` (institucija sa sažetkom pokušaja) i `POST /api/admin/institutions/{id}/ponovi` (novi pokušaj podizanja instance).
 
 ### Prijava preko Institution_servera (ARH-S7c)
 
